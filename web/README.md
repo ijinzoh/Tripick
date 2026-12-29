@@ -198,7 +198,7 @@ src
 # 📦 실행 방법
 
 ```bash
-git clone https://github.com/zohijin-k/tripick.git
+git clone https://github.com/ijinzoh/tripick.git
 
 cd tripick/web
 
