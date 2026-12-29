@@ -8,7 +8,7 @@ import type { Course, Spot } from '../types/course';
 const SEED_COURSE_IMAGES: Record<string, string> = {
   // 전주 야경 (팀 큐레이션 이미지 — 레포 호스팅)
   'jeonju-night-walk':
-    'https://raw.githubusercontent.com/zohijin-k/tripick/main/docs/course-images/night.jpg',
+    'https://raw.githubusercontent.com/ijinzoh/tripick/main/docs/course-images/night.jpg',
   // 객사길
   'gaekridan-cafe':
     'https://tong.visitkorea.or.kr/cms/resource/59/3351559_image2_1.jpg',
@@ -23,7 +23,7 @@ const SEED_COURSE_IMAGES: Record<string, string> = {
     'https://tong.visitkorea.or.kr/cms/resource/35/3428535_image2_1.jpg',
   // 덕진공원 연화정 야경 (팀 큐레이션 이미지 — 레포 호스팅)
   'deokjin-lake':
-    'https://raw.githubusercontent.com/zohijin-k/tripick/main/docs/course-images/deokjin.jpg',
+    'https://raw.githubusercontent.com/ijinzoh/tripick/main/docs/course-images/deokjin.jpg',
   // 새벽 콩나물국밥 로드 — 전주 남부시장 (TourAPI)
   // TODO(지니): 전주 가면 실제 국밥 사진 찍어서 docs/course-images/gukbap.jpg로 교체 추천
   'jeonju-gukbap-road':
