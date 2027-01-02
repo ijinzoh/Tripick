@@ -3,7 +3,8 @@ name: keepalive
 # Render 무료 인스턴스는 15분간 요청이 없으면 잠들고, 깨어나는 데 1분가량 걸린다.
 # 심사 기간(2027-01-04 ~ 2027-02-26) 동안 첫 접속이 실패하지 않도록 10분마다 깨운다.
 # DB를 조회하지 않는 /api-docs 를 호출해 Neon DB는 평소처럼 쉬게 둔다(무료 사용량 보호).
-# GitHub 예약 실행은 실제로 3~8시간에 한 번만 돈다. 그래서 한 번 시작하면 약 5시간 40분 동안 10분마다 호출한다.
+# GitHub 예약 실행은 몇 시간씩 늦는다. 그래서 한 번 시작하면 약 5시간 40분 동안 10분마다 호출하고,
+# 끝날 때 다음 실행을 직접 시작한다. 예약 실행은 이 연결이 끊겼을 때 다시 시작하는 용도로 남겨 둔다.
 # 잠든 서버를 GitHub에서 깨우면 429로 거절될 수 있다. 잠들지 않게 하는 것이 중요하다.
 # 심사가 끝나면(LAST_DAY 이후) 한 번만 호출하고 끝낸다.
 # 주의: GitHub는 저장소에 60일간 활동이 없으면 예약 실행을 멈춘다. 2월 중순 전에 커밋이 한 번 필요하다.
@@ -12,8 +13,14 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+    inputs:
+      pings:
+        description: 호출 횟수(이어받기를 시험할 때만 줄인다)
+        default: '35'
 
-permissions: {}
+# 다음 실행을 시작하는 데 필요한 권한만 준다.
+permissions:
+  actions: write
 
 # 한 번에 하나만 돌린다. 다음 실행은 기다렸다가 앞 실행이 끝나면 이어받는다.
 concurrency:
@@ -29,9 +36,12 @@ jobs:
         env:
           URL: https://tripick-api.onrender.com/api-docs
           LAST_DAY: '20270226'
-          PINGS: '35'
+          PINGS: ${{ inputs.pings || '35' }}
           INTERVAL: '600'
           MAX_FAILS: '6'
+          RETRY_WAIT: '20'
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           today=$(TZ=Asia/Seoul date +%Y%m%d)
           if [ "$today" -gt "$LAST_DAY" ]; then PINGS=1; fi
@@ -48,7 +58,21 @@ jobs:
             if [ "$fails" -ge "$MAX_FAILS" ]; then break; fi
             if [ "$i" -lt "$PINGS" ]; then sleep "$INTERVAL"; fi
           done
-          if [ "$fails" -gt 0 ]; then
+          if [ "$fails" -ge "$MAX_FAILS" ]; then
             echo "API did not respond with 200"
             exit 1
           fi
+          today=$(TZ=Asia/Seoul date +%Y%m%d)
+          if [ "$today" -gt "$LAST_DAY" ]; then
+            if [ "$fails" -gt 0 ]; then exit 1; fi
+            exit 0
+          fi
+          for i in 1 2 3; do
+            if gh workflow run keepalive.yml --ref main; then
+              echo "next run started"
+              exit 0
+            fi
+            sleep "$RETRY_WAIT"
+          done
+          echo "Could not start the next run"
+          exit 1
